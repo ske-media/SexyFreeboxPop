@@ -8,7 +8,7 @@ public final class DailyMessageTest {
         int n=DailyMessage.ALL.length;
         check(n==100,"Expected 100 messages, got "+n);
         check(new HashSet<>(Arrays.asList(DailyMessage.ALL)).size()==n,"Duplicate message");
-        for(String m:DailyMessage.ALL)check(m.length()<=90,"Too long for one line: "+m);
+        for(String m:DailyMessage.ALL){check(m.length()<=100,"Too long for one line: "+m);check(m.split("Hélène",-1).length==2,"Name must appear once: "+m);}
         LocalDate start=LocalDate.ofEpochDay(Math.floorDiv(LocalDate.of(2026,12,16).toEpochDay(),(long)n)*n);
         for(int round=0;round<200;round++){
             Set<String> seen=new HashSet<>();
