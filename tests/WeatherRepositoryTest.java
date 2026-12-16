@@ -24,6 +24,8 @@ public class WeatherRepositoryTest {
         if(!WeatherRepository.description(0,false).equals("Nuit dégagée"))throw new AssertionError("Night clear sky");
         if(!WeatherRepository.description(95,true).equals("Orages"))throw new AssertionError("Thunderstorm mapping");
         if(!WeatherRepository.PARIS.getID().equals("Europe/Paris"))throw new AssertionError("Wrong timezone");
+        if(WeatherRepository.MIAMI.getOffset(1765843200000L)!=-5*3600000||WeatherRepository.MIAMI.getOffset(1784073600000L)!=-4*3600000)throw new AssertionError("Miami winter/summer offset");
+        if(!WeatherRepository.endpoint("25.7617","-80.1918",WeatherRepository.MIAMI).contains("latitude=25.7617&longitude=-80.1918&")||!WeatherRepository.endpoint("1","2",WeatherRepository.MIAMI).contains("timezone=America%2FNew_York&"))throw new AssertionError("Miami endpoint");
         System.out.println("PASS: seven-day forecast, negative temperatures, timestamps, invalid/null data, weather codes and timezone");
     }
 }

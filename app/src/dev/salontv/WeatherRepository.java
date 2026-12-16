@@ -13,7 +13,10 @@ import java.util.concurrent.*;
 /** One bounded HTTPS request off the UI thread, with persisted, timestamped fallback. */
 final class WeatherRepository {
     static final TimeZone PARIS=TimeZone.getTimeZone("Europe/Paris");
-    static final String ENDPOINT="https://api.open-meteo.com/v1/forecast?latitude=46.11106&longitude=5.97037&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&forecast_days=7";
+    static final TimeZone MIAMI=TimeZone.getTimeZone("America/New_York");
+    static String endpoint(String latitude,String longitude,TimeZone zone){
+        return "https://api.open-meteo.com/v1/forecast?latitude="+latitude+"&longitude="+longitude+"&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone="+zone.getID().replace("/","%2F")+"&forecast_days=7";
+    }
     static final long FRESH_MS=30*60*1000L;
     interface Listener { void onResult(Data data); }
     static final class Day {
@@ -24,19 +27,23 @@ final class WeatherRepository {
         final double temperature;final int code;final boolean daylight;final long fetchedAt;final List<Day> days;
         Data(double t,int c,boolean light,long at,List<Day> d){temperature=t;code=c;daylight=light;fetchedAt=at;days=d;}
     }
-    private final SharedPreferences prefs;
+    private final SharedPreferences prefs;private final String endpoint;private final TimeZone zone;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private boolean busy=false;private long nextAttempt=0;
-    WeatherRepository(Context c){prefs=c.getSharedPreferences("weather",Context.MODE_PRIVATE);}
+    private WeatherRepository(Context c,String cache,String latitude,String longitude,TimeZone z){
+        prefs=c.getSharedPreferences(cache,Context.MODE_PRIVATE);endpoint=endpoint(latitude,longitude,z);zone=z;
+    }
+    static WeatherRepository valleiry(Context c){return new WeatherRepository(c,"weather","46.11106","5.97037",PARIS);}
+    static WeatherRepository miami(Context c){return new WeatherRepository(c,"weather_miami","25.7617","-80.1918",MIAMI);}
     Data cached(){try{return parse(prefs.getString("json",""),prefs.getLong("fetched_at",0));}catch(Exception e){return null;}}
     synchronized void refresh(Listener listener) {
         long now=System.currentTimeMillis();Data cache=cached();
-        if(busy || now<nextAttempt || (cache!=null && cache.days.get(0).date.equals(today()) && now-cache.fetchedAt>=0 && now-cache.fetchedAt<FRESH_MS))return;
+        if(busy || now<nextAttempt || (cache!=null && cache.days.get(0).date.equals(today(zone)) && now-cache.fetchedAt>=0 && now-cache.fetchedAt<FRESH_MS))return;
         busy=true;
         worker.execute(()->{
             Data result=cache;HttpURLConnection conn=null;boolean success=false;
             try {
-                conn=(HttpURLConnection)new URL(ENDPOINT).openConnection();
+                conn=(HttpURLConnection)new URL(endpoint).openConnection();
                 conn.setConnectTimeout(7000);conn.setReadTimeout(7000);conn.setRequestProperty("User-Agent","SalonTV/0.2 (personal Android TV weather display)");
                 if(conn.getResponseCode()!=200)throw new IOException("Weather HTTP "+conn.getResponseCode());
                 StringBuilder body=new StringBuilder();
@@ -65,7 +72,8 @@ final class WeatherRepository {
         }
         return new Data(temperature,current.getInt("weather_code"),current.getInt("is_day")==1,at,days);
     }
-    static String today(){SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setTimeZone(PARIS);return f.format(new Date());}
+    static String today(){return today(PARIS);}
+    static String today(TimeZone zone){SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setTimeZone(zone);return f.format(new Date());}
     static String description(int code,boolean day) {
         if(code==0)return day?"Ciel dégagé":"Nuit dégagée";
         if(code==1)return "Peu nuageux";if(code==2)return "Éclaircies";if(code==3)return "Nuageux";
