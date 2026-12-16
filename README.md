@@ -11,8 +11,9 @@ Premier prototype natif Android, installé sur le Player Pop Android 10 (API 29,
 - Le bouton Maison ouvre le paysage et la grande horloge centrale (heure de Paris).
 - « Naissance Iara » affiche le décompte en jours calendaires jusqu’au **30 janvier 2027** : J−95 le 27 octobre 2026, « Jour J » à la date prévue, puis J+… après cette date. Il se met à jour au changement de jour et au retour sur l’accueil.
 - La grande horloge et les textes utilisent des caractères renforcés, un blanc contrasté et des ombres discrètes pour rester lisibles sur le paysage.
-- La date et les conditions actuelles à Valleiry (Haute-Savoie) apparaissent en haut à gauche. Une rangée affiche les sept prochains jours, avec conditions et températures minimales et maximales.
-- Sous la météo de Valleiry, une bulle affiche l’heure, le jour et les conditions actuelles à Miami (25.7617, −80.1918, fuseau `America/New_York`), avec son propre cache.
+- La date est centrée au-dessus de l’horloge. Sous l’horloge, une rangée de trois widgets remonte quand le bandeau d’applications s’ouvre.
+- Le widget principal, Valleiry (Haute-Savoie), réunit les conditions actuelles et les sept prochains jours, avec températures maximales et minimales.
+- Le widget Miami affiche l’heure, le jour et les conditions actuelles (25.7617, −80.1918, fuseau `America/New_York`), avec son propre cache. Le troisième widget affiche le décompte « Naissance Iara ».
 - Bas ou OK affiche le bandeau d’applications. Haut ou Retour le masque. Gauche, Droite et OK permettent de choisir une application.
 - TV, Netflix et YouTube ouvrent les applications existantes, avec leurs comptes existants.
 - Navigateur ouvre un navigateur web généraliste pensé pour la télécommande : les flèches déplacent un pointeur (il accélère si la touche reste enfoncée), OK clique, pousser le pointeur contre un bord fait défiler la page, Retour revient à la page précédente. La barre du haut donne Précédent, Suivant, Recharger, Accueil, le champ d’adresse ou de recherche et « ☆ Favori ». La page d’accueil du navigateur liste les favoris et la dernière page visitée. Les touches Chaîne +/− font défiler d’un grand pas. Maison revient à Salon sans fermer la page en cours.

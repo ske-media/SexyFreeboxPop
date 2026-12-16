@@ -27,14 +27,12 @@ public final class HomeActivity extends Activity {
     private float scale = 1;
     private String page = "home";
     private int savedFocus = 0, nextFocus = 0, appPage = 0;
-    private TextView clock,dateLabel,appHint,countdown;
-    private FrameLayout dock;
-    private View forecast;
+    private TextView clock,dateLabel,appHint;
+    private FrameLayout dock,widgets;
     private boolean dockVisible;
     private Bitmap wallpaper;
     private WeatherRepository weather,miamiWeather;
     private WeatherRepository.Data weatherData,miamiData;
-    private WeatherView weatherNow,weatherWeek,miamiBubble;
     private final ArrayList<View> controls = new ArrayList<>();
     private final ArrayList<AppEntry> apps = new ArrayList<>();
     private boolean receiverRegistered;
@@ -71,12 +69,10 @@ public final class HomeActivity extends Activity {
     private void refreshWeather(){
         if(weather==null)return;
         weather.refresh(data->runOnUiThread(()->{
-            if(isDestroyed())return;weatherData=data;
-            if(weatherNow!=null)weatherNow.invalidate();if(weatherWeek!=null)weatherWeek.invalidate();
+            if(isDestroyed())return;weatherData=data;redrawWidgets();
         }));
         miamiWeather.refresh(data->runOnUiThread(()->{
-            if(isDestroyed())return;miamiData=data;
-            if(miamiBubble!=null)miamiBubble.invalidate();
+            if(isDestroyed())return;miamiData=data;redrawWidgets();
         }));
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
@@ -112,7 +108,7 @@ public final class HomeActivity extends Activity {
     private void base(String name) {
         page=name; controls.clear();nextFocus=0;
         root=new FrameLayout(this);root.setClipChildren(false);root.setClipToPadding(false);root.setBackground(new Backdrop());setContentView(root);
-        weatherNow=null;weatherWeek=null;miamiBubble=null;dateLabel=null;countdown=null;
+        widgets=null;dateLabel=null;
         label("salon",112,80,250,60,42,WHITE,true);
         clock=text("",34,WHITE,false);clock.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);place(clock,1490,91,318,42);updateClock();
         String day=new SimpleDateFormat("EEEE d MMMM",Locale.FRANCE).format(new Date());
@@ -121,31 +117,29 @@ public final class HomeActivity extends Activity {
     private String localTime(String pattern){SimpleDateFormat f=new SimpleDateFormat(pattern,Locale.FRANCE);f.setTimeZone(WeatherRepository.PARIS);return f.format(new Date());}
     private void updateClock() {
         if(clock!=null)clock.setText(localTime("HH:mm"));
-        if(dateLabel!=null)dateLabel.setText(localTime("EEEE d MMMM"));
-        if(countdown!=null)countdown.setText(IaraCountdown.today());
-        if(weatherNow!=null)weatherNow.invalidate();if(weatherWeek!=null)weatherWeek.invalidate();
-        if(miamiBubble!=null)miamiBubble.invalidate();
+        if(dateLabel!=null){String day=localTime("EEEE d MMMM");dateLabel.setText(day.substring(0,1).toUpperCase(Locale.FRANCE)+day.substring(1));}
+        redrawWidgets();
+    }
+    private void redrawWidgets(){if(widgets!=null)for(int i=0;i<widgets.getChildCount();i++)widgets.getChildAt(i).invalidate();}
+    private void widget(View v,float x,float w){
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(w),px(270));lp.leftMargin=px(x);widgets.addView(v,lp);
     }
     private void showHome() {
         page="home";controls.clear();nextFocus=0;dockVisible=false;
         root=new FrameLayout(this);root.setClipChildren(false);root.setClipToPadding(false);root.setBackground(new Backdrop());
         root.setFocusable(true);root.setFocusableInTouchMode(true);
         root.setContentDescription("Accueil. Appuyez sur Bas pour afficher les applications.");setContentView(root);
-        dateLabel=text("",38,WHITE,true);place(dateLabel,112,80,1050,54);
-        weatherNow=new WeatherView(false);place(weatherNow,112,151,760,150);
-        miamiBubble=new MiamiView();place(miamiBubble,112,330,400,156);
+        dateLabel=text("",40,WHITE,true);dateLabel.setGravity(Gravity.CENTER);place(dateLabel,360,190,1200,56);
         clock=text("",252,WHITE,false);clock.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));clock.setGravity(Gravity.CENTER);
-        clock.setFontFeatureSettings("tnum");clock.setShadowLayer(px(22),0,px(5),0x99000000);place(clock,360,390,1200,294);
-        TextView occasion=text("Naissance Iara",31,WHITE,true);occasion.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);place(occasion,1330,80,478,54);
-        countdown=text("",66,WHITE,true);countdown.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);place(countdown,1330,145,478,90);
-        TextView target=text("30 janvier 2027",24,WHITE,false);target.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);place(target,1330,244,478,36);updateClock();
-        weatherWeek=new WeatherView(true);forecast=weatherWeek;place(forecast,330,765,1260,190);
+        clock.setFontFeatureSettings("tnum");clock.setShadowLayer(px(22),0,px(5),0x99000000);place(clock,360,253,1200,294);
+        widgets=new FrameLayout(this);place(widgets,112,700,1696,270);
+        widget(new ValleiryWidget(),0,1040);widget(new MiamiWidget(),1064,340);widget(new IaraWidget(),1428,268);updateClock();
         appHint=text("⌄   Applications",27,WHITE,true);appHint.setGravity(Gravity.CENTER);place(appHint,660,1000,600,44);
-        dock=new FrameLayout(this);dock.setClipChildren(false);dock.setClipToPadding(false);place(dock,136,812,1672,205);
+        dock=new FrameLayout(this);dock.setClipChildren(false);dock.setClipToPadding(false);place(dock,112,812,1696,205);
         String[] names={"TV","Netflix","YouTube","Mirroir","Navigateur","Toutes les apps","Réglages"};
         String[] packages={FREE,NETFLIX,YOUTUBE,AIRPLAY};
         for(int i=0;i<7;i++){
-            final int index=i;float x=i<4?i*250:1000+(i-4)*224;float w=i<4?226:200;
+            final int index=i;float w=(1696-6*24)/7f,x=i*(w+24);
             FrameLayout tile=control(x,0,w,132,false,()->{
                 savedFocus=index;
                 if(index==3)showAirPlay();else if(index==4)startActivity(new Intent(this,BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));else if(index==5)showApps(0);else if(index==6)showSettings();else launch(packages[index]);
@@ -166,11 +160,12 @@ public final class HomeActivity extends Activity {
     private void revealDock(boolean visible){
         if(dock==null || !page.equals("home"))return;
         dockVisible=visible;
-        dock.animate().cancel();clock.animate().cancel();forecast.animate().cancel();appHint.animate().cancel();
+        dock.animate().cancel();clock.animate().cancel();widgets.animate().cancel();dateLabel.animate().cancel();appHint.animate().cancel();
         dock.setVisibility(View.VISIBLE);dock.setDescendantFocusability(visible?android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS:android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         dock.animate().translationY(visible?0:px(250)).alpha(visible?1:0).setDuration(240).withEndAction(()->{if(!dockVisible)dock.setVisibility(View.INVISIBLE);}).start();
-        clock.animate().translationY(visible?-px(198):0).scaleX(visible?.79f:1).scaleY(visible?.79f:1).setDuration(240).start();
-        forecast.animate().translationY(visible?-px(205):0).setDuration(240).start();
+        dateLabel.animate().translationY(visible?-px(80):0).setDuration(240).start();
+        clock.animate().translationY(visible?-px(110):0).scaleX(visible?.79f:1).scaleY(visible?.79f:1).setDuration(240).start();
+        widgets.animate().translationY(visible?-px(200):0).setDuration(240).start();
         appHint.animate().alpha(visible?0:1).setDuration(160).start();
         if(visible)controls.get(Math.min(savedFocus,6)).requestFocus();else root.requestFocus();
     }
@@ -258,53 +253,30 @@ public final class HomeActivity extends Activity {
         final String title,pkg;final Drawable icon;
         AppEntry(String t,String p,Drawable d){title=t;pkg=p;icon=d;}
     }
-    private class WeatherView extends View {
-        private final boolean week;
+    /** Dashboard card drawn in design pixels: shared surface, text and weather symbols. */
+    private abstract class Widget extends View {
+        private final float w;private final int from,to;
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        WeatherView(boolean weekly){super(HomeActivity.this);week=weekly;setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription(weekly?"Prévisions météo sur sept jours pour Valleiry":"Météo actuelle à Valleiry");}
+        Widget(float width,int tintFrom,int tintTo,String description){
+            super(HomeActivity.this);w=width;from=tintFrom;to=tintTo;
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription(description);
+        }
+        abstract void content(Canvas c);
+        @Override protected final void onDraw(Canvas c){
+            c.save();c.scale(getWidth()/w,getHeight()/270f);
+            p.setStyle(Paint.Style.FILL);p.setColor(Color.BLACK);p.setShader(new LinearGradient(0,0,w,270,from,to,Shader.TileMode.CLAMP));
+            c.drawRoundRect(0,0,w,270,32,32,p);p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(0x38ffffff);c.drawRoundRect(0.75f,0.75f,w-0.75f,269.25f,32,32,p);
+            content(c);c.restore();
+        }
+        String format(String pattern,long when,TimeZone zone){SimpleDateFormat f=new SimpleDateFormat(pattern,Locale.FRANCE);f.setTimeZone(zone);return f.format(new Date(when));}
+        boolean old(WeatherRepository.Data data){return System.currentTimeMillis()-data.fetchedAt>2*60*60*1000L;}
         void word(Canvas c,String value,float x,float y,float size,int color,Paint.Align align,boolean medium){
             p.setStyle(Paint.Style.FILL);p.setShader(null);p.setColor(color);p.setTextSize(size);p.setTextAlign(align);
             p.setTypeface(Typeface.create("sans-serif-medium",medium?Typeface.BOLD:Typeface.NORMAL));
             p.setShadowLayer(3,0,1,0x99000000);
             c.drawText(value,x,y,p);
             p.clearShadowLayer();
-        }
-        @Override protected void onDraw(Canvas original){
-            original.save();original.scale(getWidth()/(week?1260f:760f),getHeight()/(week?190f:150f));Canvas c=original;
-            WeatherRepository.Data data=weatherData;
-            if(!week){
-                word(c,"VALLEIRY · 74",0,23,23,WHITE,Paint.Align.LEFT,true);
-                glyph(c,data==null?-1:data.code,data==null||data.daylight,33,82,56);
-                word(c,data==null?"—°":Math.round(data.temperature)+"°",82,110,66,WHITE,Paint.Align.LEFT,true);
-                String description=data==null?"Météo indisponible":WeatherRepository.description(data.code,data.daylight);
-                word(c,description,260,82,29,WHITE,Paint.Align.LEFT,true);
-                String detail="Prévisions locales";
-                if(data!=null){
-                    boolean old=System.currentTimeMillis()-data.fetchedAt>2*60*60*1000L;
-                    SimpleDateFormat f=new SimpleDateFormat(old?"dd/MM à HH:mm":"HH:mm",Locale.FRANCE);f.setTimeZone(WeatherRepository.PARIS);
-                    detail=(old?"Dernières données · ":"Actualisé à ")+f.format(new Date(data.fetchedAt));
-                }
-                word(c,detail,261,119,22,WHITE,Paint.Align.LEFT,false);
-            } else {
-                p.setColor(0x951b1724);p.setStyle(Paint.Style.FILL);c.drawRoundRect(0,0,1260,190,27,27,p);
-                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0x30ffffff);c.drawRoundRect(0.5f,0.5f,1259.5f,189.5f,27,27,p);p.setStyle(Paint.Style.FILL);
-                ArrayList<WeatherRepository.Day> available=new ArrayList<>();
-                if(data!=null)for(WeatherRepository.Day day:data.days)if(day.date.compareTo(WeatherRepository.today())>=0)available.add(day);
-                Calendar date=Calendar.getInstance(WeatherRepository.PARIS,Locale.FRANCE);
-                SimpleDateFormat dayName=new SimpleDateFormat("EEE",Locale.FRANCE);dayName.setTimeZone(WeatherRepository.PARIS);
-                for(int i=0;i<7;i++){
-                    WeatherRepository.Day d=i<available.size()?available.get(i):null;
-                    String name=i==0?"Aujourd’hui":dayName.format(date.getTime()).replace(".","");
-                    float x=90+i*180;
-                    word(c,name,x,35,23,WHITE,Paint.Align.CENTER,true);
-                    glyph(c,d==null?-1:d.code,true,x,79,39);
-                    word(c,d==null?"—":Math.round(d.high)+"°",x-6,143,30,WHITE,Paint.Align.RIGHT,true);
-                    word(c,d==null?"—":Math.round(d.low)+"°",x+7,143,28,0xffe9e3ee,Paint.Align.LEFT,false);
-                    date.add(Calendar.DAY_OF_MONTH,1);
-                }
-                word(c,"Open-Meteo",1234,179,15,0xffe5dfe6,Paint.Align.RIGHT,false);
-            }
-            original.restore();
         }
         void glyph(Canvas c,int code,boolean day,float x,float y,float size){
             c.save();c.translate(x-size/2,y-size/2);c.scale(size/64,size/64);
@@ -331,24 +303,51 @@ public final class HomeActivity extends Activity {
             c.restore();
         }
     }
+    /** Main weather card: current conditions, then the seven-day forecast. */
+    private class ValleiryWidget extends Widget {
+        ValleiryWidget(){super(1040,0xc81d2b45,0xb41a2133,"Météo actuelle et prévisions sur sept jours pour Valleiry");}
+        @Override void content(Canvas c){
+            WeatherRepository.Data data=weatherData;
+            word(c,"Valleiry",32,52,30,WHITE,Paint.Align.LEFT,true);
+            glyph(c,data==null?-1:data.code,data==null||data.daylight,80,124,96);
+            word(c,data==null?"—°":Math.round(data.temperature)+"°",146,154,92,WHITE,Paint.Align.LEFT,true);
+            word(c,data==null?"Météo indisponible":WeatherRepository.description(data.code,data.daylight),32,207,27,WHITE,Paint.Align.LEFT,true);
+            if(data!=null)word(c,old(data)?"Données du "+format("dd/MM à HH:mm",data.fetchedAt,WeatherRepository.PARIS):"Actualisé à "+format("HH:mm",data.fetchedAt,WeatherRepository.PARIS),32,240,21,MUTED,Paint.Align.LEFT,false);
+            p.setStyle(Paint.Style.FILL);p.setColor(0x30ffffff);c.drawRect(352,40,353.5f,230,p);
+            p.setColor(0x1cffffff);c.drawRoundRect(374,28,462,238,22,22,p);
+            ArrayList<WeatherRepository.Day> available=new ArrayList<>();
+            if(data!=null)for(WeatherRepository.Day day:data.days)if(day.date.compareTo(WeatherRepository.today())>=0)available.add(day);
+            Calendar date=Calendar.getInstance(WeatherRepository.PARIS,Locale.FRANCE);
+            for(int i=0;i<7;i++){
+                WeatherRepository.Day d=i<available.size()?available.get(i):null;float x=418+i*93;
+                word(c,i==0?"Auj.":format("EEE",date.getTimeInMillis(),WeatherRepository.PARIS).replace(".",""),x,66,24,WHITE,Paint.Align.CENTER,true);
+                glyph(c,d==null?-1:d.code,true,x,116,50);
+                word(c,d==null?"—":Math.round(d.high)+"°",x+3,182,31,WHITE,Paint.Align.CENTER,true);
+                word(c,d==null?"—":Math.round(d.low)+"°",x+3,219,26,0xffc9d3e6,Paint.Align.CENTER,false);
+                date.add(Calendar.DAY_OF_MONTH,1);
+            }
+            word(c,"Open-Meteo",1012,259,15,MUTED,Paint.Align.RIGHT,false);
+        }
+    }
     /** Local time and current conditions in Miami; stale data is dated, never passed off as current. */
-    private class MiamiView extends WeatherView {
-        MiamiView(){super(false);setContentDescription("Heure et météo actuelles à Miami");}
-        private String at(String pattern,long when){SimpleDateFormat f=new SimpleDateFormat(pattern,Locale.FRANCE);f.setTimeZone(WeatherRepository.MIAMI);return f.format(new Date(when));}
-        @Override protected void onDraw(Canvas c){
-            c.save();c.scale(getWidth()/400f,getHeight()/156f);
-            p.setShader(null);p.setColor(0x951b1724);p.setStyle(Paint.Style.FILL);c.drawRoundRect(0,0,400,156,27,27,p);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0x30ffffff);c.drawRoundRect(0.5f,0.5f,399.5f,155.5f,27,27,p);
+    private class MiamiWidget extends Widget {
+        MiamiWidget(){super(340,0xc80d5563,0xb4123a52,"Heure et météo actuelles à Miami");}
+        @Override void content(Canvas c){
             long now=System.currentTimeMillis();WeatherRepository.Data data=miamiData;
-            word(c,"MIAMI",28,38,23,WHITE,Paint.Align.LEFT,true);
-            word(c,at("EEEE",now),372,38,22,WHITE,Paint.Align.RIGHT,false);
-            word(c,at("HH:mm",now),26,100,58,WHITE,Paint.Align.LEFT,true);
-            glyph(c,data==null?-1:data.code,data==null||data.daylight,245,80,48);
-            word(c,data==null?"—°":Math.round(data.temperature)+"°",372,100,52,WHITE,Paint.Align.RIGHT,true);
-            String detail="Météo indisponible";
-            if(data!=null)detail=now-data.fetchedAt>2*60*60*1000L?"Météo du "+at("dd/MM à HH:mm",data.fetchedAt):WeatherRepository.description(data.code,data.daylight);
-            word(c,detail,28,135,22,WHITE,Paint.Align.LEFT,false);
-            c.restore();
+            word(c,"Miami",28,52,30,WHITE,Paint.Align.LEFT,true);
+            word(c,format("EEEE",now,WeatherRepository.MIAMI),312,51,23,WHITE,Paint.Align.RIGHT,false);
+            word(c,format("HH:mm",now,WeatherRepository.MIAMI),26,132,74,WHITE,Paint.Align.LEFT,true);
+            glyph(c,data==null?-1:data.code,data==null||data.daylight,56,182,56);
+            word(c,data==null?"—°":Math.round(data.temperature)+"°",98,200,48,WHITE,Paint.Align.LEFT,true);
+            word(c,data==null?"Météo indisponible":old(data)?"Météo du "+format("dd/MM à HH:mm",data.fetchedAt,WeatherRepository.MIAMI):WeatherRepository.description(data.code,data.daylight),28,240,23,WHITE,Paint.Align.LEFT,false);
+        }
+    }
+    private class IaraWidget extends Widget {
+        IaraWidget(){super(268,0xc84f2c4d,0xb4352440,"Compte à rebours avant la naissance d’Iara, le 30 janvier 2027");}
+        @Override void content(Canvas c){
+            word(c,"Naissance Iara",28,51,27,WHITE,Paint.Align.LEFT,true);
+            word(c,IaraCountdown.today(),26,154,76,WHITE,Paint.Align.LEFT,true);
+            word(c,"30 janvier 2027",28,240,24,WHITE,Paint.Align.LEFT,false);
         }
     }
     private class Backdrop extends Drawable {
