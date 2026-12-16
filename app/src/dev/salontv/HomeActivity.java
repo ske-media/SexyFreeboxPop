@@ -20,8 +20,8 @@ public final class HomeActivity extends Activity {
     private static final String YOUTUBE = "com.google.android.youtube.tv";
     private static final String AIRPLAY = "io.github.jqssun.airplay";
     private static final String ORIGINAL = "net.oqee.launcher";
-    /** Light anthracite veil (about 35 %) that keeps text and tiles readable over the photo. */
-    private static final int VEIL = 0x5a262a30;
+    /** Light anthracite veil (about 15 %); cards carry their own background, so the photo stays vivid. */
+    private static final int VEIL = 0x26262a30;
     private final int WHITE = Color.WHITE, MUTED = Color.rgb(225,225,233);
     private FrameLayout root;
     private float scale = 1;
@@ -366,7 +366,7 @@ public final class HomeActivity extends Activity {
                 p.setFilterBitmap(true);c.drawBitmap(wallpaper,null,new RectF((getBounds().width()-width)/2,(getBounds().height()-height)/2,(getBounds().width()+width)/2,(getBounds().height()+height)/2),p);
             }
             p.setColor(VEIL);c.drawRect(getBounds(),p);p.setColor(Color.BLACK);
-            p.setShader(new LinearGradient(0,0,0,getBounds().height(),new int[]{0x90090b13,0x20090b13,0x30090b13,0xc0090b13},new float[]{0,.40f,.60f,1},Shader.TileMode.CLAMP));
+            p.setShader(new LinearGradient(0,0,0,getBounds().height(),new int[]{0x60090b13,0x10090b13,0x18090b13,0x90090b13},new float[]{0,.40f,.60f,1},Shader.TileMode.CLAMP));
             c.drawRect(getBounds(),p);p.setShader(null);
             if(!page.equals("home")){p.setColor(0xb5090c15);c.drawRect(getBounds(),p);}
         }
