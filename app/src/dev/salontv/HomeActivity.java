@@ -27,7 +27,7 @@ public final class HomeActivity extends Activity {
     private float scale = 1;
     private String page = "home";
     private int savedFocus = 0, nextFocus = 0, appPage = 0;
-    private TextView clock,dateLabel,appHint;
+    private TextView clock,dateLabel,appHint,message;
     private FrameLayout dock,widgets;
     private boolean dockVisible;
     private Bitmap wallpaper;
@@ -108,7 +108,7 @@ public final class HomeActivity extends Activity {
     private void base(String name) {
         page=name; controls.clear();nextFocus=0;
         root=new FrameLayout(this);root.setClipChildren(false);root.setClipToPadding(false);root.setBackground(new Backdrop());setContentView(root);
-        widgets=null;dateLabel=null;
+        widgets=null;dateLabel=null;message=null;
         label("salon",112,80,250,60,42,WHITE,true);
         clock=text("",34,WHITE,false);clock.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);place(clock,1490,91,318,42);updateClock();
         String day=new SimpleDateFormat("EEEE d MMMM",Locale.FRANCE).format(new Date());
@@ -118,6 +118,7 @@ public final class HomeActivity extends Activity {
     private void updateClock() {
         if(clock!=null)clock.setText(localTime("HH:mm"));
         if(dateLabel!=null){String day=localTime("EEEE d MMMM");dateLabel.setText(day.substring(0,1).toUpperCase(Locale.FRANCE)+day.substring(1));}
+        if(message!=null)message.setText(DailyMessage.today());
         redrawWidgets();
     }
     private void redrawWidgets(){if(widgets!=null)for(int i=0;i<widgets.getChildCount();i++)widgets.getChildAt(i).invalidate();}
@@ -132,6 +133,10 @@ public final class HomeActivity extends Activity {
         dateLabel=text("",40,WHITE,true);dateLabel.setGravity(Gravity.CENTER);place(dateLabel,360,190,1200,56);
         clock=text("",252,WHITE,false);clock.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));clock.setGravity(Gravity.CENTER);
         clock.setFontFeatureSettings("tnum");clock.setShadowLayer(px(22),0,px(5),0x99000000);place(clock,360,253,1200,294);
+        message=text("",32,WHITE,false);message.setSingleLine(true);message.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        message.setGravity(Gravity.CENTER);message.setPadding(px(36),0,px(36),0);message.setMaxWidth(px(1696));
+        GradientDrawable bubble=new GradientDrawable();bubble.setColor(0xa01a2133);bubble.setCornerRadius(px(36));bubble.setStroke(px(1.5f),0x38ffffff);message.setBackground(bubble);
+        FrameLayout.LayoutParams mp=new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,px(72),Gravity.TOP|Gravity.CENTER_HORIZONTAL);mp.topMargin=px(572);root.addView(message,mp);
         widgets=new FrameLayout(this);place(widgets,112,700,1696,270);
         widget(new ValleiryWidget(),0,1040);widget(new MiamiWidget(),1064,340);widget(new IaraWidget(),1428,268);updateClock();
         appHint=text("⌄   Applications",27,WHITE,true);appHint.setGravity(Gravity.CENTER);place(appHint,660,1000,600,44);
@@ -160,11 +165,12 @@ public final class HomeActivity extends Activity {
     private void revealDock(boolean visible){
         if(dock==null || !page.equals("home"))return;
         dockVisible=visible;
-        dock.animate().cancel();clock.animate().cancel();widgets.animate().cancel();dateLabel.animate().cancel();appHint.animate().cancel();
+        dock.animate().cancel();clock.animate().cancel();widgets.animate().cancel();message.animate().cancel();dateLabel.animate().cancel();appHint.animate().cancel();
         dock.setVisibility(View.VISIBLE);dock.setDescendantFocusability(visible?android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS:android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         dock.animate().translationY(visible?0:px(250)).alpha(visible?1:0).setDuration(240).withEndAction(()->{if(!dockVisible)dock.setVisibility(View.INVISIBLE);}).start();
         dateLabel.animate().translationY(visible?-px(80):0).setDuration(240).start();
         clock.animate().translationY(visible?-px(110):0).scaleX(visible?.79f:1).scaleY(visible?.79f:1).setDuration(240).start();
+        message.animate().translationY(visible?-px(176):0).setDuration(240).start();
         widgets.animate().translationY(visible?-px(200):0).setDuration(240).start();
         appHint.animate().alpha(visible?0:1).setDuration(160).start();
         if(visible)controls.get(Math.min(savedFocus,6)).requestFocus();else root.requestFocus();
