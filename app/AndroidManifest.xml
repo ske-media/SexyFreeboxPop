@@ -1,6 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.salontv" android:versionCode="10" android:versionName="0.7.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.salontv" android:versionCode="11" android:versionName="0.8.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application android:label="Salon" android:icon="@drawable/icon" android:banner="@drawable/banner" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:supportsRtl="true" android:hardwareAccelerated="true" android:usesCleartextTraffic="true">
@@ -16,6 +18,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <service android:name=".WakeService" android:exported="false" />
         <activity android:name=".BrowserActivity" android:label="Navigateur" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.salontv.browser" android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation" android:windowSoftInputMode="adjustNothing" android:excludeFromRecents="true" />
     </application>
 </manifest>

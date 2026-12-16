@@ -1,5 +1,6 @@
 package dev.salontv;
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
 import java.util.*;
 
 public final class DailyMessageTest {
@@ -19,6 +20,9 @@ public final class DailyMessageTest {
                 check(seen.add(message),"Repeated within a round: "+day);
             }
         }
+        check(DailyMessage.revealDay(ZonedDateTime.parse("2026-12-17T00:30:00+01:00")).equals("2026-12-16"),"After midnight is still the same evening");
+        check(DailyMessage.revealDay(ZonedDateTime.parse("2026-12-17T05:00:00+01:00")).equals("2026-12-17"),"New morning");
+        check(DailyMessage.revealDay(ZonedDateTime.parse("2026-07-01T03:30:00Z")).equals("2026-07-01"),"Summer time");
         System.out.println("PASS: 100 unique messages, stable daily, no repeat within a round or on consecutive days");
     }
 }

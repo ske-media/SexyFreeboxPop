@@ -15,6 +15,7 @@ Premier prototype natif Android, installé sur le Player Pop Android 10 (API 29,
 - Le widget principal, Valleiry (Haute-Savoie), réunit les conditions actuelles et les sept prochains jours, avec températures maximales et minimales.
 - Le widget Miami affiche l’heure, le jour et les conditions actuelles (25.7617, −80.1918, fuseau `America/New_York`), avec son propre cache. Le troisième widget affiche le décompte « Naissance Iara ».
 - Entre l’horloge et les widgets, un message positif adressé à Hélène change chaque jour (heure de Paris) : 100 messages, affirmations originales, citations du domaine public et proverbes, tirés au hasard sans répétition avant d’avoir tous été affichés. La liste est dans `DailyMessage.java` et fonctionne hors ligne.
+- Au premier allumage de la journée (à partir de 5 h), ce message apparaît d’abord seul, en plein écran, avec une animation de poussière d’or. Une touche le fait disparaître ; sinon il laisse place à l’accueil après une minute. Pour le revoir : `adb shell am start -n dev.salontv/.HomeActivity --ez reveal true`.
 - Bas ou OK affiche le bandeau d’applications. Haut ou Retour le masque. Gauche, Droite et OK permettent de choisir une application.
 - TV, Netflix et YouTube ouvrent les applications existantes, avec leurs comptes existants.
 - Navigateur ouvre un navigateur web généraliste pensé pour la télécommande : les flèches déplacent un pointeur (il accélère si la touche reste enfoncée), OK clique, pousser le pointeur contre un bord fait défiler la page, Retour revient à la page précédente. La barre du haut donne Précédent, Suivant, Recharger, Accueil, le champ d’adresse ou de recherche et « ☆ Favori ». La page d’accueil du navigateur liste les favoris et la dernière page visitée. Les touches Chaîne +/− font défiler d’un grand pas. Maison revient à Salon sans fermer la page en cours.
@@ -26,6 +27,7 @@ Premier prototype natif Android, installé sur le Player Pop Android 10 (API 29,
 ## Modifications du Player
 
 - Installation de `dev.salontv` (Salon).
+- `WakeService`, un service léger, ramène Salon à l’écran à chaque mise en veille et à chaque réveil. Android 10 exige pour cela l’autorisation d’affichage par-dessus les autres applications : `adb shell appops set dev.salontv SYSTEM_ALERT_WINDOW allow` (`default` pour la retirer).
 - Installation du récepteur tiers libre et non modifié `io.github.jqssun.airplay`, version 0.0.36.
 - Nom du récepteur configuré sur « TV du salon ».
 - Réception audio ALAC activée ; affichage au-dessus des autres applications autorisé pour permettre au récepteur d’apparaître à la connexion (à valider avec une vraie session).

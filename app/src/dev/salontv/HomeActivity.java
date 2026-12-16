@@ -36,6 +36,9 @@ public final class HomeActivity extends Activity {
     private final ArrayList<View> controls = new ArrayList<>();
     private final ArrayList<AppEntry> apps = new ArrayList<>();
     private boolean receiverRegistered;
+    private RevealView reveal;
+    private boolean replay;
+    private final ArrayList<View> behindReveal=new ArrayList<>();
     private final BroadcastReceiver minute = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { updateClock(); refreshWeather(); }
     };
@@ -52,20 +55,44 @@ public final class HomeActivity extends Activity {
         weather=WeatherRepository.valleiry(this);weatherData=weather.cached();
         miamiWeather=WeatherRepository.miami(this);miamiData=miamiWeather.cached();
         showHome();
+        WakeService.start(this);
     }
     @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent); savedFocus=0;
+        super.onNewIntent(intent); savedFocus=0;replay=intent.getBooleanExtra("reveal",false);
+        if(reveal!=null){if(!intent.hasExtra(WakeService.WAKE) && reveal.dismissible())reveal.dismiss();return;}
         if(page.equals("home") && root!=null) { updateClock(); revealDock(false); }
         else showHome();
     }
     @Override protected void onResume() {
-        super.onResume(); updateClock(); refreshWeather();
+        super.onResume(); updateClock(); refreshWeather(); revealOncePerDay();
         if (!receiverRegistered) { IntentFilter filter=new IntentFilter(Intent.ACTION_TIME_TICK);filter.addAction(Intent.ACTION_DATE_CHANGED);filter.addAction(Intent.ACTION_TIME_CHANGED);filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);registerReceiver(minute,filter); receiverRegistered=true; }
     }
     @Override protected void onPause() {
-        super.onPause(); if (receiverRegistered) { unregisterReceiver(minute); receiverRegistered=false; }
+        super.onPause(); endReveal(); if (receiverRegistered) { unregisterReceiver(minute); receiverRegistered=false; }
     }
     @Override protected void onDestroy(){if(weather!=null)weather.close();if(miamiWeather!=null)miamiWeather.close();super.onDestroy();}
+    /** First appearance of the day: the message alone, full screen. Counted only once it has really been on screen. */
+    private void revealOncePerDay(){
+        SharedPreferences shown=getSharedPreferences("reveal",MODE_PRIVATE);String day=DailyMessage.revealDay(java.time.ZonedDateTime.now());
+        if(reveal!=null || (!replay && day.equals(shown.getString("day",""))) || !getSystemService(android.os.PowerManager.class).isInteractive())return;
+        replay=false;if(!page.equals("home"))showHome();
+        // Nothing behind the message is drawn until it fades out.
+        for(int i=0;i<root.getChildCount();i++){View v=root.getChildAt(i);if(v.getVisibility()==View.VISIBLE){behindReveal.add(v);v.setVisibility(View.INVISIBLE);}}
+        root.setBackground(null);
+        reveal=new RevealView(this,DailyMessage.today(),()->shown.edit().putString("day",day).apply(),this::restoreBehindReveal,this::endReveal);
+        root.addView(reveal,new FrameLayout.LayoutParams(-1,-1));
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+    private void restoreBehindReveal(){
+        for(View v:behindReveal)v.setVisibility(View.VISIBLE);behindReveal.clear();
+        if(root.getBackground()==null)root.setBackground(new Backdrop());
+    }
+    private void endReveal(){
+        if(reveal==null)return;
+        restoreBehindReveal();
+        android.view.ViewGroup parent=(android.view.ViewGroup)reveal.getParent();if(parent!=null)parent.removeView(reveal);reveal=null;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
     private void refreshWeather(){
         if(weather==null)return;
         weather.refresh(data->runOnUiThread(()->{
@@ -76,6 +103,12 @@ public final class HomeActivity extends Activity {
         }));
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(reveal!=null){
+            int key=event.getKeyCode();
+            if(key==KeyEvent.KEYCODE_VOLUME_UP||key==KeyEvent.KEYCODE_VOLUME_DOWN||key==KeyEvent.KEYCODE_VOLUME_MUTE)return super.dispatchKeyEvent(event);
+            if(event.getAction()==KeyEvent.ACTION_DOWN && reveal.dismissible())reveal.dismiss();
+            return true;
+        }
         if(page.equals("home") && event.getAction()==KeyEvent.ACTION_DOWN){
             int key=event.getKeyCode();
             if(!dockVisible && (key==KeyEvent.KEYCODE_DPAD_DOWN||key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER)){
@@ -118,8 +151,17 @@ public final class HomeActivity extends Activity {
     private void updateClock() {
         if(clock!=null)clock.setText(localTime("HH:mm"));
         if(dateLabel!=null){String day=localTime("EEEE d MMMM");dateLabel.setText(day.substring(0,1).toUpperCase(Locale.FRANCE)+day.substring(1));}
-        if(message!=null)message.setText(DailyMessage.today());
+        if(message!=null)showMessage(DailyMessage.today());
         redrawWidgets();
+    }
+    /** As large as the line allows, between gold stars. */
+    private void showMessage(String value){
+        String line="✦  "+value+"  ✦";float size=46;
+        message.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(size));
+        while(size>30 && message.getPaint().measureText(line)>px(1696-96)){size--;message.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(size));}
+        android.text.SpannableString styled=new android.text.SpannableString(line);
+        styled.setSpan(new android.text.style.ForegroundColorSpan(0xffffd98a),0,1,0);styled.setSpan(new android.text.style.ForegroundColorSpan(0xffffd98a),line.length()-1,line.length(),0);
+        message.setText(styled);
     }
     private void redrawWidgets(){if(widgets!=null)for(int i=0;i<widgets.getChildCount();i++)widgets.getChildAt(i).invalidate();}
     private void widget(View v,float x,float w){
@@ -133,10 +175,10 @@ public final class HomeActivity extends Activity {
         dateLabel=text("",40,WHITE,true);dateLabel.setGravity(Gravity.CENTER);place(dateLabel,360,190,1200,56);
         clock=text("",252,WHITE,false);clock.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));clock.setGravity(Gravity.CENTER);
         clock.setFontFeatureSettings("tnum");clock.setShadowLayer(px(22),0,px(5),0x99000000);place(clock,360,253,1200,294);
-        message=text("",32,WHITE,false);message.setSingleLine(true);message.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        message.setGravity(Gravity.CENTER);message.setPadding(px(36),0,px(36),0);message.setMaxWidth(px(1696));
-        GradientDrawable bubble=new GradientDrawable();bubble.setColor(0xa01a2133);bubble.setCornerRadius(px(36));bubble.setStroke(px(1.5f),0x38ffffff);message.setBackground(bubble);
-        FrameLayout.LayoutParams mp=new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,px(72),Gravity.TOP|Gravity.CENTER_HORIZONTAL);mp.topMargin=px(572);root.addView(message,mp);
+        message=text("",46,WHITE,true);message.setSingleLine(true);message.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        message.setGravity(Gravity.CENTER);message.setPadding(px(44),0,px(44),0);message.setMaxWidth(px(1696));
+        GradientDrawable bubble=new GradientDrawable();bubble.setColor(0xd01a2133);bubble.setCornerRadius(px(52));bubble.setStroke(px(2.5f),0xd0ffd98a);message.setBackground(bubble);
+        FrameLayout.LayoutParams mp=new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,px(104),Gravity.TOP|Gravity.CENTER_HORIZONTAL);mp.topMargin=px(552);root.addView(message,mp);
         widgets=new FrameLayout(this);place(widgets,112,700,1696,270);
         widget(new ValleiryWidget(),0,1040);widget(new MiamiWidget(),1064,340);widget(new IaraWidget(),1428,268);updateClock();
         appHint=text("⌄   Applications",27,WHITE,true);appHint.setGravity(Gravity.CENTER);place(appHint,660,1000,600,44);
@@ -170,7 +212,7 @@ public final class HomeActivity extends Activity {
         dock.animate().translationY(visible?0:px(250)).alpha(visible?1:0).setDuration(240).withEndAction(()->{if(!dockVisible)dock.setVisibility(View.INVISIBLE);}).start();
         dateLabel.animate().translationY(visible?-px(80):0).setDuration(240).start();
         clock.animate().translationY(visible?-px(110):0).scaleX(visible?.79f:1).scaleY(visible?.79f:1).setDuration(240).start();
-        message.animate().translationY(visible?-px(176):0).setDuration(240).start();
+        message.animate().translationY(visible?-px(172):0).scaleX(visible?.85f:1).scaleY(visible?.85f:1).setDuration(240).start();
         widgets.animate().translationY(visible?-px(200):0).setDuration(240).start();
         appHint.animate().alpha(visible?0:1).setDuration(160).start();
         if(visible)controls.get(Math.min(savedFocus,6)).requestFocus();else root.requestFocus();

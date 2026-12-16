@@ -2,6 +2,7 @@ package dev.salontv;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Random;
 
 /** One positive message per day for Hélène, in France: offline, random order, no repeat until all have been shown. */
@@ -117,6 +118,8 @@ final class DailyMessage {
         "Vouloir, c’est pouvoir, Hélène. (Proverbe)",
     };
     static String today(){return on(LocalDate.now(ZoneId.of("Europe/Paris")));}
+    /** The full-screen reveal belongs to the morning: a late evening past midnight does not use it up. */
+    static String revealDay(ZonedDateTime now){return now.withZoneSameInstant(ZoneId.of("Europe/Paris")).minusHours(5).toLocalDate().toString();}
     static String on(LocalDate date){
         long day=date.toEpochDay();
         return ALL[order(Math.floorDiv(day,(long)ALL.length))[(int)Math.floorMod(day,(long)ALL.length)]];
